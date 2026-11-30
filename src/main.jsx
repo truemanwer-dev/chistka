@@ -6,6 +6,7 @@ import {
   HeartHandshake, House, MapPin, Layers3, CheckCircle2, Info
 } from 'lucide-react';
 import './style.css';
+import { TARIFFS, EXTRAS, EXTRA_BATH_PRICE, money, calculateQuote } from './pricing.js';
 
 const PHOTO = {
   hero: 'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=2000&q=85&auto=format&fit=crop',
@@ -31,81 +32,60 @@ const NAV = [
   ['/kontakty', 'Контакти'],
 ];
 
-const ROOMS = {
-  living: {
-    name: 'Житлові кімнати',
-    short: 'Кімнати',
-    image: PHOTO.living,
-    work: [
-      'Прибираємо пил з доступних поверхонь',
-      'Наводимо лад на робочих поверхнях',
-      'Протираємо дзеркала та скло',
-      'Пилососимо та миємо підлогу',
-      'Очищуємо плінтуси',
-    ],
-  },
-  bedroom: {
-    name: 'Спальня',
-    short: 'Спальня',
-    image: PHOTO.bed,
-    work: [
-      'Прибираємо пил з доступних поверхонь',
-      'Охайно складаємо речі на робочих поверхнях',
-      'Змінюємо постільну білизну',
-      'Протираємо дзеркала та скло',
-      'Пилососимо, миємо підлогу та плінтуси',
-    ],
-  },
-  kitchen: {
-    name: 'Кухня',
-    short: 'Кухня',
-    image: PHOTO.kitchen,
-    work: [
-      'Очищуємо плиту, раковину та стільницю',
-      'Протираємо обідній стіл',
-      'Протираємо техніку зовні',
-      'Миємо підлогу',
-    ],
-  },
-  bathroom: {
-    name: 'Санвузол',
-    short: 'Санвузол',
-    image: PHOTO.bath,
-    work: [
-      'Очищуємо ванну або душ',
-      'Миємо раковину та змішувачі',
-      'Дезінфікуємо унітаз',
-      'Миємо підлогу',
-    ],
-  },
-  hall: {
-    name: 'Коридор',
-    short: 'Коридор',
-    image: PHOTO.details,
-    work: [
-      'Протираємо вхідні двері зсередини',
-      'Наводимо лад із взуттям',
-      'Пилососимо та миємо підлогу',
-    ],
-  },
-};
-
-const EXTRAS = [
-  { id: 'windows', name: 'Миття вікон', unit: 'вікно' },
-  { id: 'fridge', name: 'Холодильник усередині', unit: 'холодильник' },
-  { id: 'oven', name: 'Духовка всередині', unit: 'духовка' },
-  { id: 'microwave', name: 'Мікрохвильова піч', unit: 'піч' },
-  { id: 'ironing', name: 'Прасування', unit: 'година' },
-  { id: 'dishes', name: 'Миття посуду', unit: 'послуга' },
-  { id: 'upholstery', name: 'Хімчистка м’яких меблів', unit: 'виріб' },
+const COMMON_WORK = [
+  'Протираємо двері, лиштву, ручки, вимикачі та розетки.',
+  'Охайно складаємо речі на горизонтальних поверхнях.',
+  'Витираємо пил на всіх доступних рівнях, від підлоги до верху шаф і кондиціонерів (за наявності стійкої драбини чи стільця клієнта для верхніх місць).',
+  'Піднімаємо легкі предмети, протираємо під ними й ставимо на місце.',
+  'Чистимо дзеркала та скляні поверхні.',
+  'Обробляємо плями на поверхнях до помітного результату.',
+  'Протираємо світильники, лампи, підвіконня, плінтуси та радіатори.',
+  'Протираємо стільці та основи меблів.',
+  'Пилососимо м’які меблі й підлогу пилососом клієнта, миємо підлогу.',
+  'Виносимо сміття.',
 ];
+const LIVING_WORK = [
+  'Перестеляємо ліжко за наявності чистої білизни.',
+  'Пилососимо пилососом клієнта й миємо підлогу під ліжком.',
+  'Прибираємо дрібне сміття й обгортки.',
+  'Протираємо побутову техніку та вазони.',
+  'Миємо попільнички, якщо вони є.',
+];
+const TOILET_WORK = [
+  'Дезінфікуємо унітаз і всі його частини.',
+  'Натираємо кнопку зливу, ручки та змішувачі біде, якщо воно є.',
+  'Пилососимо килимок пилососом клієнта.',
+];
+const ROOMS = {
+  living: {name:'Вітальня',short:'Вітальня',image:PHOTO.living,work:LIVING_WORK},
+  bedroom: {name:'Спальня',short:'Спальня',image:PHOTO.bed,work:LIVING_WORK},
+  kitchen: {name:'Кухня',short:'Кухня',image:PHOTO.kitchen,work:[
+    'Знежирюємо плиту, плитку біля плити й раковини та фасад витяжки.',
+    'Протираємо зовнішні поверхні холодильника, духовки, мікрохвильовки, чайника та іншої дрібної техніки.',
+    'Миємо раковину, фасади шафок, стільницю та обідній стіл.',
+    'Миємо місце під сміттєвий бак, виносимо сміття й залишаємо чистий пакет.',
+  ]},
+  bathroom: {name:'Ванна кімната та туалет',short:'Санвузол',image:PHOTO.bath,work:[
+    'Миємо ванну чи душову кабіну, включно зі стінами, та витираємо насухо.',
+    'Миємо раковину, тумбу під нею та плитку навколо.',
+    'Натираємо змішувачі до блиску.',
+    'Протираємо пральну машину, мильницю та флакони від водного нальоту.',
+    'Складаємо речі на поверхні, щоб було зручно мити.',
+    ...TOILET_WORK,
+  ]},
+  hall: {name:'Передпокій',short:'Коридор',image:PHOTO.details,work:[
+    'Протираємо вхідні двері та лиштву.',
+    'Миємо полицю для взуття й акуратно розставляємо взуття.',
+  ]},
+};
 
 const SUPPORT_FAQ = [
   ['Як часто замовляти?', 'Багатьом підходить раз на тиждень або раз на два тижні. Оптимальний графік узгодимо разом.'],
   ['Чи потрібно бути вдома?', 'Не обов’язково. За попередньою домовленістю можна залишити ключі.'],
   ['Чи можна змінити день?', 'Так, достатньо попередити нас заздалегідь.'],
   ['Що робити, якщо щось пропустили?', 'Зауваження під час приймання виправляємо одразу. Якщо помітили щось пізніше — напишіть нам.'],
-  ['Чи входить миття вікон?', 'Ні, це окрема додаткова послуга.'],
+  ['Чи входить миття вікон?', 'Ні, це окрема послуга: стандартне вікно 130 × 140 см — 250 грн.'],
+  ['Чи потрібен власний пилосос?', 'Так. Для підтримувального прибирання використовуємо пилосос клієнта. Для верхніх доступних поверхонь потрібна стійка драбина чи стілець клієнта.'],
 ];
 
 const UPHOLSTERY_FAQ = [
@@ -225,7 +205,7 @@ function Header() {
             <NavLink to="/kalkuliator">Створити план</NavLink>
           </nav>
           <div className="header-actions">
-            <button className="tiny-action" onClick={() => openModal()}>Залишити заявку <ArrowUpRight size={15} /></button>
+            <button className="tiny-action booking-action" onClick={() => openModal()}><span>Залишити заявку</span><span className="booking-arrow"><ArrowUpRight size={19} /></span></button>
             <button className="menu-toggle" onClick={() => setMenu(!menu)} aria-label={menu ? 'Закрити меню' : 'Відкрити меню'}>{menu ? <X /> : <Menu />}</button>
           </div>
         </div>
@@ -266,7 +246,7 @@ function Footer() {
           </div>
           <div className="footer-note">
             Київ, Україна<br />
-            Вартість і дату уточнює менеджер.<br />
+            Тарифи прибирання доступні онлайн. Дату уточнює менеджер.<br />
             Заявки обробляємо після підключення каналу зв’язку.
           </div>
         </div>
@@ -374,7 +354,7 @@ function Home() {
             <Fade>
               <NavLink to="/pidtrymuvalne-prybyrannia" className="service-feature">
                 <div className="service-feature-photo"><img src={PHOTO.living} alt="Вітальня після прибирання" /></div>
-                <div className="service-feature-meta"><span>01 / ОСНОВНА ПОСЛУГА</span><h3>Підтримувальне<br />прибирання</h3><ArrowUpRight size={29} /></div>
+                <div className="service-feature-meta"><span>01 / ВІД 1 750 ГРН</span><h3>Підтримувальне<br />прибирання</h3><ArrowUpRight size={29} /></div>
               </NavLink>
             </Fade>
             <Fade delay={100}>
@@ -443,7 +423,7 @@ function Services() {
     {
       number: '01',
       title: 'Підтримувальне\nприбирання',
-      desc: 'Регулярний догляд за кухнею, кімнатами, санвузлом та коридором. Для стабільної чистоти й передбачуваного комфорту.',
+      desc: 'Регулярний догляд за кухнею, кімнатами, санвузлом та коридором. Від 1 750 грн за візит.',
       image: PHOTO.kitchen,
       link: '/pidtrymuvalne-prybyrannia',
       cta: 'Детальніше про послугу',
@@ -485,7 +465,7 @@ function Services() {
     {
       number: '06',
       title: 'Підписка\nна чистоту',
-      desc: 'Раз на тиждень або раз на два тижні. Персональна частота, узгоджений графік та вигідніші умови.',
+      desc: '2 або 4 прибирання на місяць, три додаткові послуги й узгоджений графік.',
       image: PHOTO.bed,
       link: '/pidpyska',
       cta: 'Детальніше про підписку',
@@ -523,13 +503,32 @@ function Services() {
               <p>Додавайте ці роботи до персонального плану або обговорюйте з менеджером окремо.</p>
             </div>
             <div className="extra-lines">
-              {EXTRAS.map((x, i) => <NavLink to="/kalkuliator" key={x.id}><span>{String(i + 1).padStart(2, '0')}</span>{x.name}<Plus size={18} /></NavLink>)}
+              {[{id:"bath",name:"Додатковий санвузол",price:EXTRA_BATH_PRICE,unit:"шт."},...EXTRAS].map((x, i) => <NavLink to="/kalkuliator" key={x.id}><span>{String(i + 1).padStart(2, '0')}</span>{x.name}<span className="service-extra-price">{x.price===null?"За оцінкою":`${money(x.price)} / ${x.unit}`}</span><Plus size={18} /></NavLink>)}
             </div>
           </div>
         </div>
       </section>
+      <PricingSection/>
     </>
   );
+}
+
+function PricingSection({ subscriptionOnly = false, showExtras = false }) {
+  const {setCalc} = useApp();
+  const plans = TARIFFS.filter(t => t.prices.length && (!subscriptionOnly || t.visits > 1));
+  const choose = (rooms, plan) => {
+    setCalc(prev => ({...prev, rooms, frequency:plan.label}));
+    go('/kalkuliator');
+  };
+  return <section className="section-space pricing-section"><div className="wrap">
+    <Eyebrow>Прозора вартість</Eyebrow>
+    <h2 className="display-heading">{subscriptionOnly ? <>Підписка на<br/><em>ваш ритм.</em></> : <>Чистота з<br/><em>відомою ціною.</em></>}</h2>
+    <p className="pricing-intro">Тарифи підтримувального прибирання за кількістю кімнат. Разовий візит або пакет на місяць.</p>
+    <div className="pricing-scroll" tabIndex={0} role="region" aria-label="Тарифи прибирання"><table className="pricing-table"><thead><tr><th scope="col">Квартира</th>{plans.map(t=><th key={t.id} scope="col">{t.label}<small>{t.visits===1?'за візит':'за місяць · + 3 дод. послуги'}</small></th>)}</tr></thead><tbody>{[1,2,3,4].map(n=><tr key={n}><th scope="row">{n}-кімнатна</th>{plans.map(t=><td key={t.id}><button onClick={()=>choose(n,t)} aria-label={`${n}-кімнатна, ${t.label}, ${money(t.prices[n-1])}`}><strong>{money(t.prices[n-1])}</strong><ArrowUpRight size={15}/></button></td>)}</tr>)}</tbody></table></div>
+    <p className="pricing-note">Для квартир від 5 кімнат та індивідуального графіка — оцінка менеджера. Умови використання трьох додаткових послуг підписки узгоджуємо окремо.</p>
+    {showExtras && <div className="pricing-extra-wrap"><Eyebrow>Додаткові сервіси</Eyebrow><div className="pricing-extra-list">{[{id:'bath',name:'Додатковий санвузол',unit:'шт.',price:EXTRA_BATH_PRICE},...EXTRAS].map(x=><div key={x.id}><span>{x.name}</span><strong>{x.price===null?'За оцінкою':`${money(x.price)} / ${x.unit}`}</strong></div>)}</div></div>}
+    <Cta to="/kalkuliator">Створити свій план</Cta>
+  </div></section>;
 }
 
 function Support() {
@@ -558,12 +557,13 @@ function Support() {
           <Eyebrow>Що входить</Eyebrow>
           <h2 className="display-heading">Кожна кімната —<br /><em>у фокусі уваги.</em></h2>
           <div className="included-editorial">
-            {Object.entries(ROOMS).map(([id, room], i) => (
+            <Fade><div className="included-row no-image"><span className="numeral">00</span><div><h3>У кожному приміщенні</h3><ul>{COMMON_WORK.map(item=><li key={item}><Check size={15}/>{item}</li>)}</ul></div></div></Fade>
+            {Object.entries(ROOMS).filter(([id])=>id!=="bedroom").map(([id, room], i) => (
               <Fade key={id}>
                 <div className="included-row">
                   <span className="numeral">{String(i + 1).padStart(2, '0')}</span>
                   <div>
-                    <h3>{room.name}</h3>
+                    <h3>{id==="living"?"Спальні та вітальні":room.name}</h3>
                     <ul>{room.work.map((item) => <li key={item}><Check size={15} />{item}</li>)}</ul>
                   </div>
                   <img src={room.image} alt={room.name} />
@@ -571,7 +571,7 @@ function Support() {
               </Fade>
             ))}
           </div>
-          <div className="outside-scope"><Info size={20} /><p><strong>Не входить у підтримувальне прибирання:</strong> прибирання на висоті, чистка шаф і духовки всередині, відмивання застарілих плям. Деякі роботи можна погодити окремо.</p></div>
+          <div className="outside-scope"><Info size={20} /><p><strong>Не входить у підтримувальне прибирання:</strong> внутрішнє очищення шаф і духовки, видалення застарілих стійких плям. Доступні верхні поверхні протираємо за наявності стійкої драбини чи стільця клієнта.</p></div>
         </div>
       </section>
 
@@ -579,10 +579,10 @@ function Support() {
         <div className="wrap split-statement">
           <div>
             <Eyebrow>Підписка</Eyebrow>
-            <h2 className="display-heading">Регулярним клієнтам —<br /><em>вигідніше.</em></h2>
+            <h2 className="display-heading">Регулярний догляд —<br /><em>за вашим графіком.</em></h2>
           </div>
           <div>
-            <p>Для регулярних клієнтів є підписка на підтримувальне прибирання. Вона вигідніша за разові виклики. Кількість прибирань на місяць і умови обговорюємо індивідуально.</p>
+            <p>Є підписка на 2 або 4 прибирання на місяць із трьома додатковими послугами. Умови їх використання та графік погоджуємо індивідуально.</p>
             <Cta to="/pidpyska" className="prominent-page-cta">Детальніше про підписку</Cta>
           </div>
         </div>
@@ -595,12 +595,13 @@ function Support() {
             <h2 className="display-heading">Працюємо зі своїм<br /><em>інвентарем.</em></h2>
           </div>
           <div>
-            <p>Використовуємо професійні засоби Allegrini, Kiehl, Clinex та інвентар Vileda і Filmop. Для плитки, скла й підлоги використовуємо окремі засоби, щоб не було розводів.</p>
+            <p>Використовуємо професійні засоби Allegrini, Kiehl, Clinex та інвентар Vileda і Filmop. Для плитки, скла й підлоги використовуємо окремі засоби, щоб не було розводів. Пилосос використовуємо ваш; для верхніх поверхонь потрібна стійка драбина чи стілець клієнта.</p>
             <NavLink to="/kalkuliator" className="pill-button">Створити свій план <ArrowUpRight size={18} /></NavLink>
           </div>
         </div>
       </section>
 
+      <PricingSection showExtras/>
       <FaqBlock eyebrow="FAQ" title={<>Коротко про<br /><em>важливе.</em></>} items={SUPPORT_FAQ} />
     </>
   );
@@ -719,13 +720,13 @@ function Subscription() {
         <div className="wrap subscription-intro">
           <Fade><Eyebrow>Ритм вашого дому</Eyebrow><h2 className="display-heading">Вільні вихідні.<br /><em>Чиста оселя.</em></h2></Fade>
           <Fade>
-            <p>Підписка на підтримувальне прибирання вигідніша за разові виклики. Кількість прибирань на місяць, графік та умови узгоджуємо індивідуально.</p>
+            <p>Підписка включає 2 або 4 підтримувальні прибирання на місяць і три додаткові послуги. Графік та умови використання додаткових послуг узгоджуємо індивідуально.</p>
             <p>Це формат для тих, хто обирає передбачуваність, порядок і час для важливішого.</p>
           </Fade>
         </div>
         <div className="wrap cadence">
-          <div><span>01</span><h3>Щотижня</h3><p>Коли хочеться стабільної свіжості та мінімуму побутових турбот.</p></div>
-          <div><span>02</span><h3>Раз на два тижні</h3><p>Коли ви підтримуєте порядок самостійно, але потребуєте регулярної допомоги.</p></div>
+          <div><span>01</span><h3>4 рази на місяць</h3><p>Коли хочеться стабільної свіжості та мінімуму побутових турбот.</p></div>
+          <div><span>02</span><h3>2 рази на місяць</h3><p>Коли ви підтримуєте порядок самостійно, але потребуєте регулярної допомоги.</p></div>
           <div><span>03</span><h3>Індивідуально</h3><p>Плануємо графік з урахуванням площі, побажань та особливостей оселі.</p></div>
         </div>
         <div className="wrap subscription-cta">
@@ -733,6 +734,7 @@ function Subscription() {
           <Cta to="/kalkuliator" className="prominent-page-cta" outline>Створити свій план</Cta>
         </div>
       </section>
+      <PricingSection subscriptionOnly/>
       <section className="subscription-photo-wide"><img src={PHOTO.living} alt="Простора вітальня" /><div>CHYSTETYKA ROUTINE <span>чистота, яка стає звичкою</span></div></section>
     </>
   );
@@ -796,7 +798,7 @@ function FaqBlock({ eyebrow = 'FAQ', title = <>Поширені<br /><em>пит�
 function ApartmentPlan({ selected, onSelect }) {
   // Hotspots use the same 660 × 510 coordinate system as the local artwork.
   const zones = [
-    { id: 'living', label: 'Кімнати', x: 48, y: 44, w: 296, h: 244, labelY: 220 },
+    { id: 'living', label: 'Вітальня', x: 48, y: 44, w: 296, h: 244, labelY: 220 },
     { id: 'kitchen', label: 'Кухня', x: 358, y: 44, w: 254, h: 148, labelY: 127 },
     { id: 'bedroom', label: 'Спальня', x: 358, y: 206, w: 254, h: 256, labelY: 220 },
     { id: 'bathroom', label: 'Санвузол', x: 48, y: 302, w: 173, h: 160, labelY: 137 },
@@ -818,115 +820,131 @@ function ApartmentPlan({ selected, onSelect }) {
             aria-pressed={selected === zone.id}
             onClick={() => onSelect(zone.id)}
           >
-            <span className="architect-zone-label">{zone.label}</span>
+            <span className="architect-zone-label">{selected === zone.id && <Check size={13} aria-hidden="true"/>}{zone.label}</span>
           </button>
         ))}
       </div>
-      <div className="architect-plan-caption"><span className="architect-plan-dot" /> Обрана зона <span className="architect-plan-note">Ілюстративний план</span></div>
+      <div className="architect-plan-caption"><span className="architect-plan-dot" /> <strong aria-live="polite">Обрано: {ROOMS[selected]?.name}</strong> <span className="architect-plan-note">Ілюстративний план</span></div>
     </div>
   );
+}
+
+const ZONE_EXTRAS = {
+  living: ['upholstery','windows','balcony','loggia'],
+  bedroom: ['wardrobe','cabinets','ironing','upholstery','windows','balcony','loggia'],
+  kitchen: ['fridge','fridgeEmpty','oven','microwave','cabinets','dishes','windows'],
+  bathroom: ['additionalBath','cabinets'],
+  hall: ['wardrobe','cabinets'],
+};
+const BATH_EXTRA = {id:'additionalBath',name:'Додатковий санвузол',unit:'шт.',price:EXTRA_BATH_PRICE};
+
+function ExtraControl({item, count, change, zone = false}) {
+  return <div className={`extra-item ${zone?'zone-extra-item':''} ${count>0?'extra-selected':''}`}>
+    <div><strong>{item.name}</strong><small>{item.price===null?'За оцінкою':`${money(item.price)} / ${item.unit}`}{count>0&&item.price!==null&&<b className="extra-line-total"> · {money(item.price*count)}</b>}</small></div>
+    <div className="extra-counter"><button type="button" disabled={count===0} aria-label={`Зменшити: ${item.name}`} onClick={()=>change(item.id,-1)}><Minus size={15}/></button><strong aria-live="polite">{count}</strong><button type="button" disabled={item.id==='additionalBath'&&count>=3} aria-label={`Додати: ${item.name}`} onClick={()=>change(item.id,1)}><Plus size={15}/></button></div>
+  </div>;
+}
+
+function QuoteSummary({calc, compact = false}) {
+  const q = calculateQuote(calc);
+  const amount = q.estimatedTotal;
+  return <div className={`quote-summary ${compact?'quote-compact':''}`} aria-live="polite">
+    <div className="quote-kicker">{q.needsAgreement?'ПОПЕРЕДНІЙ ПІДСУМОК':'ЗАГАЛЬНА ВАРТІСТЬ'}</div>
+    <div className="quote-main">{amount===null?'За оцінкою':money(amount)}{q.unpriced&&amount!==null&&<span className="quote-unpriced"> + за оцінкою</span>}<small>{q.subscription?(q.lines.length?'пакет на місяць + обрані роботи за одне виконання':'за місяць'):q.base===null?'основний тариф уточнюється':'за візит'}</small></div>
+    <div className="quote-lines"><div><span>Основний тариф</span><strong>{q.base===null?'За оцінкою':money(q.base)}</strong></div>
+    <div><span>Додаткові роботи</span><strong>{money(q.extrasTotal)}{q.unpriced?' + за оцінкою':''}</strong></div>
+    {!compact && q.lines.map(x=><div className="quote-detail" key={x.id}><span>{x.name} × {x.quantity}</span><strong>{x.subtotal===null?'За оцінкою':money(x.subtotal)}</strong></div>)}
+    </div>
+    {q.subscription && <p className="quote-hint">У підписці + 3 додаткові послуги. {q.lines.length?'Показано суму пакета та вибраних робіт за одне виконання без урахування включених послуг. Остаточну доплату й частоту робіт підтвердить менеджер.':'Перелік та умови використання погоджуємо з менеджером.'}</p>}
+    {q.base===null && <p className="quote-hint">Основний тариф визначить менеджер. Відомі додаткові роботи: {money(q.extrasTotal)}.</p>}
+    {q.unpriced && <p className="quote-hint">Хімчистка оцінюється окремо за фото та матеріалом і не включена в числовий підсумок.</p>}
+  </div>;
 }
 
 function Calculator() {
   const { calc, setCalc, openModal } = useApp();
   const [stage, setStage] = useState(0);
   const [selected, setSelected] = useState('living');
-
+  const [extraView, setExtraView] = useState('rooms');
+  const workspaceRef = useRef(null);
   const counts = calc.extras;
-  const selectedExtras = EXTRAS.filter((x) => (counts[x.id] || 0) > 0);
-  const brief = `${calc.area} м² · ${calc.rooms} кімн. · ${calc.baths} санвузол(и)`;
-
-  const changeExtra = (id, delta) => setCalc((prev) => ({
-    ...prev,
-    extras: { ...prev.extras, [id]: Math.max(0, (prev.extras[id] || 0) + delta) },
-  }));
-
-  const updateCalc = (field, value) => setCalc((prev) => ({ ...prev, [field]: value }));
+  const quote = calculateQuote(calc);
+  const zoneExtras = ZONE_EXTRAS[selected].map(id => id === 'additionalBath' ? BATH_EXTRA : EXTRAS.find(x => x.id === id)).filter(Boolean);
+  const getCount = id => id === 'additionalBath' ? Math.max(0, calc.baths - 1) : (counts[id] || 0);
+  const changeExtra = (id, delta) => setCalc(prev => id === 'additionalBath'
+    ? {...prev, baths: Math.min(4, Math.max(1, prev.baths + delta))}
+    : {...prev, extras: {...prev.extras, [id]: Math.max(0, (prev.extras[id] || 0) + delta)}});
+  const updateCalc = (field, value) => setCalc(prev => ({...prev, [field]: value}));
+  const navigateStep = next => {
+    setStage(next);
+    requestAnimationFrame(() => workspaceRef.current?.scrollIntoView({behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start'}));
+  };
+  const changeView = view => setExtraView(view);
+  const amount = quote.estimatedTotal === null ? 'За оцінкою' : `${money(quote.estimatedTotal)}${quote.unpriced ? ' + за оцінкою' : ''}`;
+  const chosenCount = quote.lines.reduce((sum, x) => sum + x.quantity, 0);
+  const renderExtra = item => <ExtraControl key={item.id} item={item} count={getCount(item.id)} change={changeExtra} zone/>;
 
   return (
     <>
       <section className="calculator-opening">
         <div className="wrap">
-          <Eyebrow>Ваш індивідуальний сценарій</Eyebrow>
+          <Eyebrow>Підтримувальне прибирання / Ваш план</Eyebrow>
           <h1>Створіть свій <em>план чистоти.</em></h1>
-          <p>Сформуйте заявку: параметри оселі, частота, додаткові послуги. Остаточну вартість уточнить менеджер.</p>
-          <div className="steps-line">
-            {['Параметри', 'Додатково', 'Заявка'].map((step, i) => <button key={step} className={stage === i ? 'current' : ''} onClick={() => setStage(i)}>{String(i + 1).padStart(2, '0')} <span>{step}</span></button>)}
+          <p>Три прості кроки: параметри оселі, додаткові послуги та підсумок.</p>
+          <div className="steps-line wizard-steps" aria-label="Кроки оформлення">
+            {['Параметри', 'Додаткові послуги', 'Підсумок'].map((step, i) => <button type="button" key={step} aria-current={stage === i ? 'step' : undefined} className={stage === i ? 'current' : stage > i ? 'passed' : ''} onClick={() => navigateStep(i)}><span>{stage > i ? <Check size={15}/> : String(i + 1).padStart(2, '0')}</span>{step}</button>)}
           </div>
         </div>
       </section>
-
-      <section className="calculator-body">
-        <div className="wrap calculator-workspace">
-          <div className="calc-primary">
-            {stage === 0 && (
-              <Fade>
-                <span className="section-mini-label">КРОК 01</span>
-                <h2>Опишіть вашу оселю.</h2>
-                <div className="calc-grid">
-                  <label className="number-setting"><span>Площа</span><strong>{calc.area} м²</strong><input type="range" min="20" max="250" step="1" value={calc.area} onChange={(e) => updateCalc('area', Number(e.target.value))} /></label>
-                  <label className="number-setting"><span>Кімнати</span><div className="number-control"><button onClick={() => updateCalc('rooms', Math.max(1, calc.rooms - 1))}><Minus size={16} /></button><strong>{calc.rooms}</strong><button onClick={() => updateCalc('rooms', Math.min(8, calc.rooms + 1))}><Plus size={16} /></button></div></label>
-                  <label className="number-setting"><span>Санвузли</span><div className="number-control"><button onClick={() => updateCalc('baths', Math.max(1, calc.baths - 1))}><Minus size={16} /></button><strong>{calc.baths}</strong><button onClick={() => updateCalc('baths', Math.min(4, calc.baths + 1))}><Plus size={16} /></button></div></label>
+      <section className="calculator-body wizard-body">
+        <div className="wrap wizard-wrap" ref={workspaceRef}>
+          <div className="wizard-shell">
+            {stage === 0 && <div className="wizard-content" key="parameters">
+              <div className="wizard-heading"><span>01 / ПАРАМЕТРИ ОСЕЛІ</span><h2>Розкажіть про свою оселю.</h2><p>Оберіть площу, кількість приміщень та зручний графік прибирання.</p></div>
+              <div className="wizard-parameters">
+                <section className="wizard-parameter-panel"><h3>Ваша квартира</h3>
+                  <label className="wizard-area"><span>Площа</span><strong>{calc.area} м²</strong><input type="range" min="20" max="250" step="1" value={calc.area} onChange={e => updateCalc('area', Number(e.target.value))}/><small>20 м²</small><small>250 м²</small></label>
+                  <div className="wizard-number"><span>Кількість кімнат</span><div className="extra-counter"><button type="button" disabled={calc.rooms<=1} aria-label="Менше кімнат" onClick={()=>updateCalc('rooms',Math.max(1,calc.rooms-1))}><Minus size={16}/></button><strong>{calc.rooms}</strong><button type="button" disabled={calc.rooms>=8} aria-label="Більше кімнат" onClick={()=>updateCalc('rooms',Math.min(8,calc.rooms+1))}><Plus size={16}/></button></div></div>
+                  <div className="wizard-number"><span>Санвузли</span><div className="extra-counter"><button type="button" disabled={calc.baths<=1} aria-label="Менше санвузлів" onClick={()=>updateCalc('baths',Math.max(1,calc.baths-1))}><Minus size={16}/></button><strong>{calc.baths}</strong><button type="button" disabled={calc.baths>=4} aria-label="Більше санвузлів" onClick={()=>updateCalc('baths',Math.min(4,calc.baths+1))}><Plus size={16}/></button></div></div>
+                  <p className="wizard-note">Тариф залежить від кількості кімнат. Один санвузол враховано в базовій оцінці, кожен наступний — 500 грн за прибирання.</p>
+                </section>
+                <section className="wizard-tariff-panel"><h3>Формат прибирання</h3><div className="frequency-options priced-frequency">
+                  {TARIFFS.map(t => <button type="button" key={t.id} aria-pressed={calc.frequency===t.label} className={calc.frequency===t.label?'current':''} onClick={()=>updateCalc('frequency',t.label)}><span>{t.label}</span><small>{t.prices[calc.rooms-1]===undefined?'За запитом':money(t.prices[calc.rooms-1])}{t.visits>1 && t.prices[calc.rooms-1]!==undefined?' / міс.':''}</small></button>)}
+                </div><p className="wizard-note">Підписка включає 3 додаткові послуги. Умови використання уточнюємо з менеджером.</p></section>
+              </div>
+            </div>}
+            {stage === 1 && <div className="wizard-content" key="extras">
+              <div className="wizard-heading"><span>02 / ДОДАТКОВІ ПОСЛУГИ</span><h2>Доповніть свій план.</h2><p>Оберіть лише потрібні роботи. Усі зміни зберігаються при перемиканні між кімнатами та списком.</p></div>
+              <div className="wizard-view-switch" role="group" aria-label="Спосіб вибору додаткових послуг">
+                <button type="button" aria-pressed={extraView==='rooms'} onClick={()=>changeView('rooms')}><House size={19}/><span>За кімнатами</span>{extraView==='rooms'&&<Check size={16}/>}</button>
+                <button type="button" aria-pressed={extraView==='all'} onClick={()=>changeView('all')}><Layers3 size={19}/><span>Усі додаткові послуги</span>{extraView==='all'&&<Check size={16}/>}</button>
+              </div>
+              {extraView === 'rooms' ? <div className="wizard-room-layout">
+                <div className="wizard-room-plan"><div className="aside-plan"><ApartmentPlan selected={selected} onSelect={setSelected}/><div className="room-chip-row">{Object.entries(ROOMS).map(([id, room])=><button key={id} type="button" aria-pressed={selected===id} className={selected===id?'current':''} onClick={()=>setSelected(id)}>{selected===id&&<Check size={12}/>} {room.short}</button>)}</div></div>
+                  <details className="wizard-included"><summary>Що входить у прибирання цієї зони?</summary><div>{ROOMS[selected].work.map(item=><p key={item}><Check size={14}/>{item}</p>)}<p className="wizard-note">Загальні роботи виконуються в кожному приміщенні.</p></div></details>
                 </div>
-                <div className="frequency-options">
-                  {['Разово', 'Щотижня', 'Раз на два тижні', 'Індивідуально'].map((item) => <button key={item} className={calc.frequency === item ? 'current' : ''} onClick={() => updateCalc('frequency', item)}>{item}</button>)}
-                </div>
-              </Fade>
-            )}
-
-            {stage === 1 && (
-              <Fade>
-                <span className="section-mini-label">КРОК 02</span>
-                <h2>Додайте потрібні роботи.</h2>
-                <div className="extra-list">
-                  {EXTRAS.map((item) => (
-                    <div className="extra-item" key={item.id}>
-                      <div><strong>{item.name}</strong><small>одиниця: {item.unit}</small></div>
-                      <div className="extra-counter"><button onClick={() => changeExtra(item.id, -1)}><Minus size={15} /></button><strong>{counts[item.id] || 0}</strong><button onClick={() => changeExtra(item.id, 1)}><Plus size={15} /></button></div>
-                    </div>
-                  ))}
-                </div>
-              </Fade>
-            )}
-
-            {stage === 2 && (
-              <Fade>
-                <span className="section-mini-label">КРОК 03</span>
-                <div className="final-plan">
-                  <h3>Ваш <i>план готовий.</i></h3>
-                  <div><span>Площа</span><strong>{calc.area} м²</strong></div>
-                  <div><span>Кімнати</span><strong>{calc.rooms}</strong></div>
-                  <div><span>Санвузли</span><strong>{calc.baths}</strong></div>
-                  <div><span>Періодичність</span><strong>{calc.frequency}</strong></div>
-                  <div><span>Додатково</span><strong>{selectedExtras.length ? selectedExtras.map((x) => `${x.name} × ${counts[x.id]}`).join(', ') : 'Без додаткових послуг'}</strong></div>
-                </div>
-                <div className="price-reality"><Info size={20} /><p><strong>Вартість за запитом</strong><br />Остаточну ціну повідомить менеджер після уточнення деталей.</p></div>
-                <button className="pill-button" onClick={() => openModal()}>Надіслати мій план <ArrowUpRight size={17} /></button>
-              </Fade>
-            )}
-
-            <div className="calc-navigation">
-              <button disabled={stage === 0} onClick={() => setStage((i) => Math.max(0, i - 1))}><ArrowLeft size={16} /> Назад</button>
-              {stage < 2 && <button className="next-step" onClick={() => setStage((i) => Math.min(2, i + 1))}>Продовжити <ArrowRight size={17} /></button>}
+                <section className="wizard-extra-panel" aria-label={`Додаткові послуги: ${ROOMS[selected].name}`}>
+                  <div className="wizard-zone-heading"><div><span>ОБРАНА ЗОНА</span><h3>{ROOMS[selected].name}</h3></div><CheckCircle2 size={24}/></div>
+                  <div className="wizard-extra-list">{zoneExtras.map(renderExtra)}</div>
+                </section>
+              </div> : <section className="wizard-extra-panel wizard-all-panel" aria-label="Усі додаткові послуги"><div className="wizard-zone-heading"><div><span>ПОВНИЙ ПЕРЕЛІК</span><h3>Усі послуги</h3></div><Layers3 size={24}/></div><div className="wizard-extra-list wizard-all-list">{[BATH_EXTRA,...EXTRAS].map(renderExtra)}</div></section>}
+              <p className="wizard-note wizard-extra-note">Кількість послуг вказана за одне виконання. Додаткові санвузли синхронізовано з параметрами оселі.</p>
+            </div>}
+            {stage === 2 && <div className="wizard-content" key="summary">
+              <div className="wizard-heading"><span>03 / ПІДСУМОК</span><h2>Ваш план готовий.</h2><p>Перевірте параметри й вартість перед надсиланням заявки.</p></div>
+              <div className="wizard-final-layout">
+                <section className="wizard-final-details"><h3>Параметри замовлення</h3><dl><div><dt>Площа</dt><dd>{calc.area} м²</dd></div><div><dt>Кімнати</dt><dd>{calc.rooms}</dd></div><div><dt>Санвузли</dt><dd>{calc.baths}</dd></div><div><dt>Формат</dt><dd>{calc.frequency}</dd></div></dl><button type="button" className="wizard-edit" onClick={()=>navigateStep(0)}>Змінити параметри <ArrowRight size={16}/></button><button type="button" className="wizard-edit" onClick={()=>navigateStep(1)}>Змінити додаткові послуги <ArrowRight size={16}/></button></section>
+                <section className="wizard-final-price"><QuoteSummary calc={calc}/><button type="button" className="plan-booking booking-action" onClick={()=>openModal()}><span>Залишити заявку<small>Надіслати мій план</small></span><span className="booking-arrow"><ArrowUpRight size={22}/></span></button></section>
+              </div>
+            </div>}
+            <div className={`wizard-footer ${stage===2?'wizard-footer-final':''}`}>
+              {stage>0 && <button type="button" className="wizard-back" onClick={()=>navigateStep(stage-1)}><ArrowLeft size={17}/> Назад</button>}
+              {stage<2 && <><div className="wizard-live-total" aria-live="polite"><span>{quote.needsAgreement?'Попередня вартість':'Поточна вартість'}{quote.subscription?' / міс.':''}</span><strong>{amount}</strong>{chosenCount>0&&<small>Додаткові роботи: {money(quote.extrasTotal)}{quote.unpriced?' + за оцінкою':''}{quote.subscription?' · за одне виконання':''}</small>}</div><button type="button" className="wizard-next" onClick={()=>navigateStep(stage+1)}>{stage===0?'Обрати додаткові послуги':'Переглянути підсумок'}<ArrowRight size={19}/></button></>}
             </div>
-          </div>
-
-          <div className="calc-aside">
-            <div className="aside-photo">
-              <img src={ROOMS[selected].image} alt={ROOMS[selected].name} />
-              <div className="aside-photo-title"><span>ІНТЕРАКТИВНА ОСЕЛЯ</span><strong>{ROOMS[selected].name}</strong></div>
-            </div>
-            <div className="aside-plan">
-              <ApartmentPlan selected={selected} onSelect={setSelected} />
-              <div className="room-chip-row">{Object.entries(ROOMS).map(([id, room]) => <button key={id} onClick={() => setSelected(id)} aria-pressed={selected === id} type="button" className={selected === id ? 'current' : ''}>{room.short}</button>)}</div>
-            </div>
-            <div className="aside-details"><span>ЩО РОБИМО В ЦІЙ ЗОНІ</span>{ROOMS[selected].work.map((item) => <div key={item}><Check size={14} />{item}</div>)}</div>
-            <div className="aside-total"><span>ПАРАМЕТРИ ВАШОГО ПЛАНУ</span><strong>{brief}</strong><small>{selectedExtras.length} видів додаткових робіт</small></div>
           </div>
         </div>
       </section>
-
-      <section className="small-endnote"><div className="wrap"><span>CHYSTETYKA / ПРОЗОРО Й ЗРОЗУМІЛО</span><p>Наш конструктор допомагає сформувати заявку, а не розраховує неіснуючі фіксовані тарифи.</p></div></section>
+      <section className="small-endnote"><div className="wrap"><span>CHYSTETYKA / ПРОЗОРО Й ЗРОЗУМІЛО</span><p>Розрахунок за опублікованими тарифами підтримувального прибирання. Умови підписки й роботи без фіксованої ціни уточнюємо окремо.</p></div></section>
     </>
   );
 }
@@ -959,7 +977,7 @@ function Contacts() {
 }
 
 function RequestModal() {
-  const { modal, setModal, calc } = useApp();
+  const { modal, setModal, calc, pathname } = useApp();
   const [mode, setMode] = useState('callback');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -999,8 +1017,12 @@ function RequestModal() {
 
   if (!modal) return null;
 
-  const selectedExtras = EXTRAS.filter((x) => calc.extras[x.id] > 0).map((x) => `${x.name} × ${calc.extras[x.id]}`);
-  const message = `CHYSTETYKA — нова заявка\nІм'я: ${name}\nТелефон: ${phone}\nПлоща: ${calc.area} м²\nКімнат: ${calc.rooms}\nСанвузлів: ${calc.baths}\nЧастота: ${calc.frequency}\nДодатково: ${selectedExtras.join(', ') || 'немає'}\nКоментар: ${comment || 'немає'}\nПрошу уточнити ціну й дату.`;
+  const quote = calculateQuote(calc);
+  const isPlan = pathname === '/kalkuliator';
+  const service = NAV.find(([path])=>path===pathname)?.[1] || 'Загальне звернення';
+  const estimateText = quote.estimatedTotal===null ? `Основний тариф за оцінкою; додаткові роботи: ${money(quote.extrasTotal)}${quote.unpriced?' + за оцінкою':''}` : `${quote.needsAgreement?'Попередньо: ':''}${money(quote.estimatedTotal)}${quote.unpriced?' + за оцінкою':''} (${quote.subscription?(quote.lines.length?'місячний пакет + додаткові роботи за одне виконання, до врахування включених послуг':'за місяць'):'за візит'})`;
+  const planText = `Площа: ${calc.area} м²\nКімнат: ${calc.rooms}\nСанвузлів: ${calc.baths}\nЧастота: ${calc.frequency}\nДодатково: ${quote.lines.map(x=>`${x.name} × ${x.quantity}`).join(', ')||'немає'}\nКошторис: ${estimateText}${quote.subscription?'\nПідписка: + 3 додаткові послуги; умови погоджуються.':''}`;
+  const message = `CHYSTETYKA — нова заявка\nІм'я: ${name}\nТелефон: ${phone}\nПослуга: ${isPlan?'Підтримувальне прибирання':service}\n${isPlan?planText+'\n':''}Коментар: ${comment||'немає'}\nПрошу узгодити дату й умови.`;
   const manager = (import.meta.env.VITE_TELEGRAM_MANAGER || '').replace(/^@/, '').trim();
 
   const valid = () => {
@@ -1047,7 +1069,7 @@ function RequestModal() {
       const response = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: name.trim(), phone: phone.trim(), comment, calc }),
+        body: JSON.stringify({ name: name.trim(), phone: phone.trim(), comment, service: isPlan ? "Підтримувальне прибирання" : service, calc: isPlan ? calc : null, estimate: isPlan ? quote : null }),
       });
       if (!response.ok) throw new Error('Помилка сервера');
       const data = await response.json();
@@ -1074,8 +1096,8 @@ function RequestModal() {
       <div className="request-modal" role="dialog" aria-modal="true" aria-labelledby="request-title">
         <div className="request-head"><Eyebrow>Ваш персональний запит</Eyebrow><button aria-label="Закрити форму" onClick={() => setModal(false)}><X /></button></div>
         <h2 id="request-title">Залиште <em>турботи нам.</em></h2>
-        <p className="request-intro">Оберіть спосіб зв'язку. Ваш план прибирання вже в заявці.</p>
-        <div className="request-summary">{calc.area} м² <span>·</span> {calc.rooms} кімн. <span>·</span> {calc.frequency}</div>
+        <p className="request-intro">Оберіть спосіб зв’язку. {isPlan?'Ваш план і кошторис уже в заявці.':'Опишіть ваші побажання.'}</p>
+        <div className="request-summary">{isPlan?<>{calc.area} м² <span>·</span> {calc.rooms} кімн. <span>·</span> {calc.frequency}<br/><strong>{estimateText}</strong></>:service}</div>
         <div className="request-modes">
           <button className={mode === 'callback' ? 'selected' : ''} onClick={() => { setMode('callback'); setError(''); }}><Phone size={16} /> Передзвоніть мені</button>
           <button className={mode === 'telegram' ? 'selected' : ''} onClick={() => { setMode('telegram'); setError(''); }}><Send size={16} /> Telegram</button>
@@ -1100,7 +1122,7 @@ function RequestModal() {
             <button onClick={copyText}><Copy size={14} /> {copied ? 'Текст скопійовано' : 'Скопіювати текст заявки'}</button>
           </div>
         )}
-        <p className="request-footer">Остаточну вартість уточнює менеджер. Дані не надсилаються без вашої дії.</p>
+        <p className="request-footer">Умови замовлення підтверджує менеджер. Дані не надсилаються без вашої дії.</p>
       </div>
     </div>
   );
